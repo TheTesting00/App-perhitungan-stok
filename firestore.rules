@@ -1,0 +1,296 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - email: string (required, valid email, <= 254 chars, immutable on update)
+    //   - fullName: string (required, 1..100 chars)
+    //   - role: string (required, 'DEVELOPER' | 'STAFF')
+    //   - isActive: bool (required)
+    //   - createdAt: int (required, >= 0, epoch ms, immutable on update)
+    //
+    // Collection: items
+    // Document ID: {itemId} (sanitized barcode)
+    // Fields:
+    //   - barcode: string (required, 1..100 chars, immutable on update)
+    //   - name: string (required, 1..150 chars)
+    //   - category: string (required, 1..80 chars)
+    //   - unit: string (required, 1..40 chars)
+    //   - currentStock: int (required, 0..100000000)
+    //   - minStock: int (required, 0..100000000)
+    //   - rackLocation: string (required, 1..100 chars)
+    //   - updatedAt: int (required, >= 0, epoch ms)
+    //   - updatedBy: string (required, valid email matching auth token, <= 254 chars)
+    //
+    // Collection: movements
+    // Document ID: {movementId} (e.g. mov-<uuid>)
+    // Fields (append-only immutable audit log):
+    //   - itemId: string (required, 1..100 chars)
+    //   - barcode: string (required, 1..100 chars)
+    //   - itemName: string (required, 1..150 chars)
+    //   - type: string (required, 'IN' | 'OUT' | 'ADJUST')
+    //   - quantity: int (required, 0..100000000)
+    //   - stockBefore: int (required, 0..100000000)
+    //   - stockAfter: int (required, 0..100000000)
+    //   - note: string (required, 0..500 chars)
+    //   - isAutomatic: bool (required)
+    //   - userEmail: string (required, valid email matching auth token, <= 254 chars)
+    //   - userName: string (required, 1..100 chars)
+    //   - timestamp: int (required, >= 0, epoch ms)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Path to the signed-in user's profile document
+    function currentUserPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    // Check if the signed-in user has a profile document in /users
+    function userProfileExists() {
+      return isAuthenticated() && exists(currentUserPath());
+    }
+
+    // Fetch the signed-in user's profile data
+    function getUserProfile() {
+      return get(currentUserPath()).data;
+    }
+
+    // Check if the signed-in user has an active warehouse account
+    function isActiveUser() {
+      return userProfileExists() &&
+             getUserProfile().isActive == true;
+    }
+
+    // Check if the signed-in user is an active DEVELOPER
+    function isActiveDeveloper() {
+      return isActiveUser() &&
+             getUserProfile().role == 'DEVELOPER';
+    }
+
+    // Check if the Auth token contains a valid email string
+    function hasAuthEmail() {
+      return isAuthenticated() &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email is string;
+    }
+
+    // Verify a provided email matches the authenticated user's token email (case-insensitive)
+    function matchesAuthEmail(email) {
+      return hasAuthEmail() &&
+             email is string &&
+             email.lower() == request.auth.token.email.lower();
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Ensure immutable fields were not modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate bounded non-empty/bounded string
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    // Validate non-negative bounded integer
+    function isBoundedInt(val, minVal, maxVal) {
+      return val is int &&
+             val >= minVal &&
+             val <= maxVal;
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Verify UID field (if used) matches caller on create / stays unchanged on update
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used on both create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['email', 'fullName', 'role', 'isActive', 'createdAt']) &&
+             hasRequiredFields(['email', 'fullName', 'role', 'isActive', 'createdAt']) &&
+             isValidEmail(data.email) &&
+             isBoundedString(data.fullName, 1, 100) &&
+             data.role is string &&
+             data.role in ['DEVELOPER', 'STAFF'] &&
+             data.isActive is bool &&
+             data.createdAt is int &&
+             data.createdAt >= 0;
+    }
+
+    function isValidItem(data) {
+      return hasOnlyAllowedFields([
+               'barcode', 'name', 'category', 'unit',
+               'currentStock', 'minStock', 'rackLocation',
+               'updatedAt', 'updatedBy'
+             ]) &&
+             hasRequiredFields([
+               'barcode', 'name', 'category', 'unit',
+               'currentStock', 'minStock', 'rackLocation',
+               'updatedAt', 'updatedBy'
+             ]) &&
+             isBoundedString(data.barcode, 1, 100) &&
+             isBoundedString(data.name, 1, 150) &&
+             isBoundedString(data.category, 1, 80) &&
+             isBoundedString(data.unit, 1, 40) &&
+             isBoundedInt(data.currentStock, 0, 100000000) &&
+             isBoundedInt(data.minStock, 0, 100000000) &&
+             isBoundedString(data.rackLocation, 1, 100) &&
+             data.updatedAt is int &&
+             data.updatedAt >= 0 &&
+             isValidEmail(data.updatedBy) &&
+             matchesAuthEmail(data.updatedBy);
+    }
+
+    function isValidMovementMath(data) {
+      return (data.type == 'IN' &&
+              data.quantity > 0 &&
+              data.stockAfter == data.stockBefore + data.quantity) ||
+             (data.type == 'OUT' &&
+              data.quantity > 0 &&
+              data.stockAfter == data.stockBefore - data.quantity) ||
+             (data.type == 'ADJUST' &&
+              data.quantity == math.abs(data.stockAfter - data.stockBefore));
+    }
+
+    function isValidMovement(data) {
+      return hasOnlyAllowedFields([
+               'itemId', 'barcode', 'itemName', 'type',
+               'quantity', 'stockBefore', 'stockAfter',
+               'note', 'isAutomatic', 'userEmail', 'userName', 'timestamp'
+             ]) &&
+             hasRequiredFields([
+               'itemId', 'barcode', 'itemName', 'type',
+               'quantity', 'stockBefore', 'stockAfter',
+               'note', 'isAutomatic', 'userEmail', 'userName', 'timestamp'
+             ]) &&
+             isBoundedString(data.itemId, 1, 100) &&
+             isBoundedString(data.barcode, 1, 100) &&
+             isBoundedString(data.itemName, 1, 150) &&
+             data.type is string &&
+             data.type in ['IN', 'OUT', 'ADJUST'] &&
+             isBoundedInt(data.quantity, 0, 100000000) &&
+             isBoundedInt(data.stockBefore, 0, 100000000) &&
+             isBoundedInt(data.stockAfter, 0, 100000000) &&
+             isValidMovementMath(data) &&
+             isBoundedString(data.note, 0, 500) &&
+             data.isAutomatic is bool &&
+             isValidEmail(data.userEmail) &&
+             matchesAuthEmail(data.userEmail) &&
+             isBoundedString(data.userName, 1, 100) &&
+             data.timestamp is int &&
+             data.timestamp >= 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profiles (contains PII: email, fullName)
+    match /users/{uid} {
+      // Signed-in users can read their own profile; active DEVELOPERs can read/list all profiles
+      allow get: if isOwner(uid) || isActiveDeveloper();
+      allow list: if isActiveDeveloper();
+
+      // Active DEVELOPERs can provision any valid user profile.
+      // A newly signed-in user without a profile can self-provision ONLY as active STAFF
+      // with their own verified Auth email (prevents self-escalation to DEVELOPER).
+      allow create: if isAuthenticated() &&
+                       isValidUser(request.resource.data) &&
+                       (
+                         isActiveDeveloper() ||
+                         (
+                           isOwner(uid) &&
+                           !exists(/databases/$(database)/documents/users/$(uid)) &&
+                           request.resource.data.role == 'STAFF' &&
+                           request.resource.data.isActive == true &&
+                           matchesAuthEmail(request.resource.data.email)
+                         )
+                       );
+
+      // Only active DEVELOPERs can update user profiles (e.g. toggling isActive or role)
+      allow update: if isActiveDeveloper() &&
+                       isValidUser(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdAt', 'email']);
+
+      // User profiles cannot be deleted (use isActive = false instead)
+      allow delete: if false;
+    }
+
+    // Warehouse inventory items
+    match /items/{itemId} {
+      allow read: if isActiveUser();
+
+      allow create: if isActiveUser() &&
+                       isValidItem(request.resource.data);
+
+      allow update: if isActiveUser() &&
+                       isValidItem(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['barcode']);
+
+      allow delete: if isActiveDeveloper();
+    }
+
+    // Immutable stock movement audit ledger
+    match /movements/{movementId} {
+      allow read: if isActiveUser();
+
+      allow create: if isActiveUser() &&
+                       isValidMovement(request.resource.data);
+
+      // Strictly immutable to preserve monthly warehouse audit integrity
+      allow update, delete: if false;
+    }
+
+    // Default deny for all other collections and nested subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
