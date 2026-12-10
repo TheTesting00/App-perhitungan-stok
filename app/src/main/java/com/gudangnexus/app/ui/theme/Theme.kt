@@ -9,39 +9,46 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/**
+ * Palet Twilight Cosmic Glass (terinspirasi UI Dusk / Cosmic Glassmorphism).
+ * Tetap mempertahankan nama objek CyberColors agar seluruh referensi modul konsisten.
+ */
 object CyberColors {
-    val ObsidianBg = Color(0xFF070B14)
-    val DeepSurface = Color(0xFF0D1424)
-    val GlassCard = Color(0xCC121C30)
-    val GlassCardElevated = Color(0xE616233B)
-    val BorderGlow = Color(0x3300E5FF)
-    val BorderSubtle = Color(0x2694A3B8)
+    val ObsidianBg = Color(0xFF0E0B29)
+    val DeepSurface = Color(0xFF17123E)
+    val DeepVioletSurface = Color(0xFF1F1950)
+    val GlassCard = Color(0x8C26205C)
+    val GlassCardElevated = Color(0xB3312972)
+    val BorderGlow = Color(0x40C4B5FD)
+    val BorderSubtle = Color(0x28FFFFFF)
 
-    val NeonCyan = Color(0xFF00E5FF)
-    val NeonCyanSoft = Color(0x2600E5FF)
-    val NeonEmerald = Color(0xFF00E676)
-    val NeonEmeraldSoft = Color(0x2600E676)
-    val CyberAmber = Color(0xFFFFB300)
-    val CyberAmberSoft = Color(0x26FFB300)
-    val CrimsonCoral = Color(0xFFFF4D6D)
-    val CrimsonCoralSoft = Color(0x26FF4D6D)
-    val ElectricViolet = Color(0xFF8B5CF6)
+    // Aksen utama & semantik (mapped agar selaras dengan tema Cosmic Twilight)
+    val NeonCyan = Color(0xFFB6A6FF)       // Soft Lavender Accent (primary action)
+    val NeonCyanSoft = Color(0x339F8BFF)
+    val NeonEmerald = Color(0xFF4ADE80)    // Mint Emerald (stok aman / masuk)
+    val NeonEmeraldSoft = Color(0x294ADE80)
+    val CyberAmber = Color(0xFFF9C89B)     // Warm Peach-Gold (opname / menipis)
+    val CyberAmberSoft = Color(0x2EF9C89B)
+    val CrimsonCoral = Color(0xFFFB7185)   // Soft Rose Coral (keluar / habis)
+    val CrimsonCoralSoft = Color(0x29FB7185)
+    val ElectricViolet = Color(0xFF8B5CF6) // Cosmic Violet
+    val SkyMist = Color(0xFF7DD3FC)        // Soft Twilight Blue
 
-    val TextPrimary = Color(0xFFF1F5F9)
-    val TextSecondary = Color(0xFF94A3B8)
-    val TextMuted = Color(0xFF64748B)
+    val TextPrimary = Color(0xFFF8F7FF)
+    val TextSecondary = Color(0xFFC4BFE6)
+    val TextMuted = Color(0xFF8F89B8)
 }
 
-private val CyberDarkColorScheme = darkColorScheme(
+private val TwilightDarkColorScheme = darkColorScheme(
     primary = CyberColors.NeonCyan,
     onPrimary = CyberColors.ObsidianBg,
     primaryContainer = CyberColors.NeonCyanSoft,
-    onPrimaryContainer = CyberColors.NeonCyan,
+    onPrimaryContainer = CyberColors.TextPrimary,
     secondary = CyberColors.NeonEmerald,
     onSecondary = CyberColors.ObsidianBg,
     secondaryContainer = CyberColors.NeonEmeraldSoft,
     onSecondaryContainer = CyberColors.NeonEmerald,
-    tertiary = CyberColors.ElectricViolet,
+    tertiary = CyberColors.CyberAmber,
     background = CyberColors.ObsidianBg,
     onBackground = CyberColors.TextPrimary,
     surface = CyberColors.DeepSurface,
@@ -53,17 +60,17 @@ private val CyberDarkColorScheme = darkColorScheme(
     outline = CyberColors.BorderSubtle
 )
 
-private val CyberTypography = Typography(
+private val TwilightTypography = Typography(
     headlineLarge = TextStyle(
         fontSize = 28.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.5).sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp,
         color = CyberColors.TextPrimary
     ),
     headlineMedium = TextStyle(
         fontSize = 22.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.3).sp,
+        letterSpacing = (-0.2).sp,
         color = CyberColors.TextPrimary
     ),
     titleLarge = TextStyle(
@@ -89,7 +96,7 @@ private val CyberTypography = Typography(
     labelMedium = TextStyle(
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.6.sp,
+        letterSpacing = 0.4.sp,
         color = CyberColors.TextSecondary
     )
 )
@@ -97,8 +104,8 @@ private val CyberTypography = Typography(
 @Composable
 fun GudangNexusTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = CyberDarkColorScheme,
-        typography = CyberTypography,
+        colorScheme = TwilightDarkColorScheme,
+        typography = TwilightTypography,
         content = content
     )
 }

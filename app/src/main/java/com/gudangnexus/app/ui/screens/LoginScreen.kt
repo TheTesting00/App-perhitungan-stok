@@ -15,13 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,176 +66,167 @@ fun LoginScreen(
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        CyberColors.NeonCyan.copy(alpha = 0.14f),
-                        CyberColors.ObsidianBg
-                    ),
-                    radius = 1100f
-                )
-            )
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 40.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 40.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(74.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(CyberColors.NeonCyan, CyberColors.NeonEmerald)
+                .size(86.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFFFCD9B8),
+                            Color(0xFFB5A4FA),
+                            Color(0xFF6B5CE7)
                         )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Inventory2,
-                    contentDescription = "GudangNexus Logo",
-                    tint = CyberColors.ObsidianBg,
-                    modifier = Modifier.size(40.dp)
+                    )
                 )
-            }
+                .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Bedtime,
+                contentDescription = "GudangNexus Logo",
+                tint = Color.White,
+                modifier = Modifier.size(42.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Text(
+            text = "GudangNexus",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            color = CyberColors.TextPrimary
+        )
+        Text(
+            text = "Stok Gudang, Barcode & Rekap Bulanan ✨",
+            fontSize = 13.sp,
+            color = CyberColors.TextSecondary
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        StatusPill(
+            label = backendMode.label.uppercase(),
+            color = if (backendMode == BackendMode.FIREBASE) CyberColors.NeonEmerald else CyberColors.CyberAmber,
+            showDot = true
+        )
+
+        Spacer(modifier = Modifier.height(26.dp))
+
+        GlassCard(glowColor = CyberColors.NeonCyan, contentPadding = 20.dp) {
+            Text(
+                text = "Masuk Akun Gudang",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = CyberColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Gunakan akun yang telah dibuatkan oleh developer / admin gudang.",
+                fontSize = 12.sp,
+                color = CyberColors.TextSecondary
+            )
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            Text(
-                text = "GUDANG NEXUS",
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.6.sp,
-                color = CyberColors.TextPrimary
-            )
-            Text(
-                text = "Sistem Stok Gudang, Barcode & Rekap Bulanan",
-                fontSize = 13.sp,
-                color = CyberColors.TextSecondary
+            CyberTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = "Email Akun",
+                placeholder = "contoh: staf1@gudang.id",
+                leadingIcon = Icons.Rounded.Email,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next
+                )
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            StatusPill(
-                label = backendMode.label.uppercase(),
-                color = if (backendMode == BackendMode.FIREBASE) CyberColors.NeonEmerald else CyberColors.NeonCyan,
-                showDot = true
+            CyberTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = "Password",
+                placeholder = "Masukkan password akun",
+                leadingIcon = Icons.Rounded.Lock,
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = "Tampilkan password",
+                            tint = CyberColors.TextSecondary
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { onLogin(email, password) })
             )
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            GlassCard(glowColor = CyberColors.NeonCyan, contentPadding = 20.dp) {
-                Text(
-                    text = "Masuk Akun Gudang",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CyberColors.TextPrimary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Gunakan akun yang telah dibuatkan oleh developer / admin gudang.",
-                    fontSize = 12.sp,
-                    color = CyberColors.TextSecondary
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                CyberTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = "Email Akun",
-                    placeholder = "contoh: staf1@gudang.id",
-                    leadingIcon = Icons.Rounded.Email,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Next
+            Button(
+                onClick = { onLogin(email, password) },
+                enabled = !isLoading,
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF9F8BFF),
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color.White,
+                        strokeWidth = 2.5.dp
                     )
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                CyberTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = "Password",
-                    placeholder = "Masukkan password akun",
-                    leadingIcon = Icons.Rounded.Lock,
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { showPassword = !showPassword }) {
-                            Icon(
-                                imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = "Tampilkan password",
-                                tint = CyberColors.TextSecondary
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { onLogin(email, password) })
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Button(
-                    onClick = { onLogin(email, password) },
-                    enabled = !isLoading,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CyberColors.NeonCyan,
-                        contentColor = CyberColors.ObsidianBg
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = CyberColors.ObsidianBg,
-                            strokeWidth = 2.5.dp
-                        )
-                    } else {
-                        Icon(Icons.Rounded.VpnKey, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("MASUK KE GUDANG", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
-                    }
+                } else {
+                    Icon(Icons.Rounded.VpnKey, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("MASUK KE GUDANG", fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
                 }
             }
+        }
 
-            if (backendMode == BackendMode.LOCAL_DEMO) {
-                Spacer(modifier = Modifier.height(18.dp))
-                GlassCard(glowColor = CyberColors.ElectricViolet, contentPadding = 14.dp) {
-                    Text(
-                        text = "Akun Bawaan Developer (Ketuk untuk isi cepat):",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = CyberColors.NeonCyan
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    QuickAccountRow(
-                        role = "Developer / Admin",
-                        email = "dev@gudang.id",
-                        pass = "admin123",
-                        onPick = { e, p -> email = e; password = p }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    QuickAccountRow(
-                        role = "Staf Gudang 1",
-                        email = "staf1@gudang.id",
-                        pass = "staf123",
-                        onPick = { e, p -> email = e; password = p }
-                    )
-                }
+        if (backendMode == BackendMode.LOCAL_DEMO) {
+            Spacer(modifier = Modifier.height(18.dp))
+            GlassCard(glowColor = CyberColors.CyberAmber, contentPadding = 14.dp) {
+                Text(
+                    text = "Akun Bawaan Developer (Ketuk untuk isi cepat):",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CyberColors.CyberAmber
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                QuickAccountRow(
+                    role = "Developer / Admin",
+                    email = "dev@gudang.id",
+                    pass = "admin123",
+                    onPick = { e, p -> email = e; password = p }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                QuickAccountRow(
+                    role = "Staf Gudang 1",
+                    email = "staf1@gudang.id",
+                    pass = "staf123",
+                    onPick = { e, p -> email = e; password = p }
+                )
             }
         }
     }
@@ -249,9 +242,9 @@ private fun QuickAccountRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(CyberColors.DeepSurface.copy(alpha = 0.8f))
-            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(CyberColors.DeepVioletSurface.copy(alpha = 0.65f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
             .clickable { onPick(email, pass) }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,

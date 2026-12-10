@@ -9,29 +9,32 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.ManageAccounts
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,11 +49,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gudangnexus.app.model.MovementType
+import com.gudangnexus.app.ui.components.CosmicTwilightBackground
 import com.gudangnexus.app.ui.components.StockMovementDialog
 import com.gudangnexus.app.ui.screens.AccountsScreen
 import com.gudangnexus.app.ui.screens.DashboardScreen
@@ -103,15 +108,7 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(CyberColors.ObsidianBg, CyberColors.DeepSurface, CyberColors.ObsidianBg)
-                )
-            )
-    ) {
+    CosmicTwilightBackground {
         if (user == null) {
             LoginScreen(
                 backendMode = vm.backendMode,
@@ -121,9 +118,9 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
         } else {
             val activeUser = user!!
             Scaffold(
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                containerColor = Color.Transparent,
                 bottomBar = {
-                    CyberBottomBar(
+                    TwilightBottomBar(
                         selectedTab = selectedTab,
                         onSelectTab = vm::selectTab
                     )
@@ -144,7 +141,8 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
                             onQuickScanClick = { vm.selectTab(AppTab.SCAN) },
                             onQuickManualIn = { quickManualMoveType = MovementType.IN },
                             onQuickManualOut = { quickManualMoveType = MovementType.OUT },
-                            onOpenMonthly = { vm.selectTab(AppTab.MONTHLY) }
+                            onOpenMonthly = { vm.selectTab(AppTab.MONTHLY) },
+                            onOpenAccounts = { vm.selectTab(AppTab.ACCOUNTS) }
                         )
 
                         AppTab.INVENTORY -> InventoryScreen(
@@ -234,7 +232,7 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
 }
 
 @Composable
-private fun CyberBottomBar(
+private fun TwilightBottomBar(
     selectedTab: AppTab,
     onSelectTab: (AppTab) -> Unit
 ) {
@@ -242,42 +240,81 @@ private fun CyberBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        NavigationBar(
-            containerColor = CyberColors.GlassCardElevated,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .border(1.dp, CyberColors.BorderGlow, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(32.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color(0xD9241C54),
+                            Color(0xE62B2263),
+                            Color(0xD9241C54)
+                        )
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(32.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             AppTab.entries.forEach { tab ->
+                val isSelected = selectedTab == tab
                 val icon = when (tab) {
-                    AppTab.DASHBOARD -> Icons.Rounded.Dashboard
+                    AppTab.DASHBOARD -> Icons.Rounded.Home
                     AppTab.INVENTORY -> Icons.Rounded.Inventory2
                     AppTab.SCAN -> Icons.Rounded.QrCodeScanner
                     AppTab.MONTHLY -> Icons.Rounded.Assessment
-                    AppTab.ACCOUNTS -> Icons.Rounded.ManageAccounts
+                    AppTab.ACCOUNTS -> Icons.Rounded.Person
                 }
-                NavigationBarItem(
-                    selected = selectedTab == tab,
-                    onClick = { onSelectTab(tab) },
-                    icon = { Icon(icon, contentDescription = tab.label) },
-                    label = {
-                        Text(
-                            text = tab.label,
-                            fontSize = 10.sp,
-                            fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium
+                val interactionSource = remember { MutableInteractionSource() }
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = { onSelectTab(tab) }
                         )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = CyberColors.NeonCyan,
-                        selectedTextColor = CyberColors.NeonCyan,
-                        indicatorColor = CyberColors.NeonCyanSoft,
-                        unselectedIconColor = CyberColors.TextMuted,
-                        unselectedTextColor = CyberColors.TextMuted
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.background(
+                                        Brush.radialGradient(
+                                            listOf(
+                                                Color(0xFFA78BFA).copy(alpha = 0.72f),
+                                                Color(0xFF7C5CFF).copy(alpha = 0.35f),
+                                                Color.Transparent
+                                            )
+                                        )
+                                    )
+                                } else Modifier
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = tab.label,
+                            tint = if (isSelected) Color.White else CyberColors.TextSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = tab.label,
+                        fontSize = 10.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) Color.White else CyberColors.TextMuted
                     )
-                )
+                }
             }
         }
     }
@@ -287,10 +324,10 @@ private fun CyberBottomBar(
 private fun FeedbackToast(banner: FeedbackBanner) {
     val accent = if (banner.isError) CyberColors.CrimsonCoral else CyberColors.NeonEmerald
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = CyberColors.DeepSurface.copy(alpha = 0.96f),
+        shape = RoundedCornerShape(18.dp),
+        color = CyberColors.DeepVioletSurface.copy(alpha = 0.96f),
         border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
-        shadowElevation = 8.dp
+        shadowElevation = 10.dp
     ) {
         Row(
             modifier = Modifier
