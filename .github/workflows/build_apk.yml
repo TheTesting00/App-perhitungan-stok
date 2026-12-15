@@ -1,4 +1,4 @@
-name: Build GudangNexus APK
+name: Build HitStok APK
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Build GudangNexus Debug APK
+    name: Build HitStok Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -30,8 +30,8 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload GudangNexus APK
+      - name: Upload HitStok APK
         uses: actions/upload-artifact@v4
         with:
-          name: GudangNexus-debug-apk
+          name: HitStok-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk

@@ -139,7 +139,7 @@ fun LoginScreen(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = "GudangNexus",
+                    text = "HitStok",
                     fontSize = 23.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White

@@ -117,7 +117,7 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "GudangNexus",
+                            text = "HitStok",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = CyberColors.TextPrimary

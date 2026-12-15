@@ -1,4 +1,4 @@
-# GudangNexus — Aplikasi Stok Gudang, Barcode & Rekap Bulanan (Android)
+# HitStok — Aplikasi Stok Gudang, Barcode & Rekap Bulanan (Android)
 
 Aplikasi mobile Android (Kotlin + Jetpack Compose) bertema **Cyber-Industrial Dark Glass** untuk menghitung jumlah stok gudang, mencatat keluar-masuk barang otomatis maupun manual, scan barcode kamera, serta rekap perhitungan bulanan & stock opname.
 
@@ -54,6 +54,6 @@ Agar seluruh staf di berbagai HP mengakses stok gudang yang sama secara real-tim
 
 ## Cara Build APK Otomatis (GitHub Actions)
 
-1. Push folder project `GudangNexus` ini ke repository GitHub (branch `main`).
-2. Buka tab **Actions** di GitHub, lalu jalankan workflow **Build GudangNexus APK**.
-3. Setelah selesai, unduh file APK dari bagian **Artifacts** (`GudangNexus-debug-apk`).
+1. Push folder project ini ke repository GitHub (branch `main`).
+2. Buka tab **Actions** di GitHub, lalu jalankan workflow **Build HitStok APK**.
+3. Setelah selesai, unduh file APK dari bagian **Artifacts** (`HitStok-debug-apk`).
