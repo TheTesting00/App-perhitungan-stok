@@ -274,7 +274,7 @@ service cloud.firestore {
                        isValidItem(request.resource.data) &&
                        areImmutableFieldsUnchanged(['barcode']);
 
-      allow delete: if isActiveDeveloper();
+      allow delete: if isActiveUser();
     }
 
     // Immutable stock movement audit ledger

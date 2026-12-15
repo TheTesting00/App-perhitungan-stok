@@ -241,6 +241,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deleteItem(
+        barcode: String,
+        onSuccess: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val res = withContext(Dispatchers.IO) {
+                repository.deleteItem(barcode)
+            }
+            _isLoading.value = false
+            res.onSuccess { deleted ->
+                _feedback.value = FeedbackBanner(
+                    "Barang '${deleted.name}' dihapus dan tidak dihitung dalam stok."
+                )
+                onSuccess()
+            }.onFailure { err ->
+                _feedback.value = FeedbackBanner(
+                    err.message ?: "Gagal menghapus barang.",
+                    isError = true
+                )
+            }
+        }
+    }
+
     fun recordMovement(
         barcode: String,
         type: MovementType,

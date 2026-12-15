@@ -409,6 +409,39 @@ class LocalWarehouseDb(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    fun deleteItem(barcode: String, user: AppUser): Result<WarehouseItem> {
+        val db = writableDatabase
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            val item = getItemByBarcode(barcode)
+                ?: return Result.failure(IllegalArgumentException("Barang dengan kode '$barcode' tidak ditemukan."))
+            if (item.currentStock > 0) {
+                val mov = StockMovement(
+                    id = "mov-${UUID.randomUUID().toString().take(8)}",
+                    itemId = item.id,
+                    barcode = item.barcode,
+                    itemName = item.name,
+                    type = MovementType.ADJUST,
+                    quantity = item.currentStock,
+                    stockBefore = item.currentStock,
+                    stockAfter = 0,
+                    note = "Barang dibuang / dihapus dari daftar stok",
+                    isAutomatic = false,
+                    userEmail = user.email,
+                    userName = user.fullName,
+                    timestamp = now
+                )
+                db.insertOrThrow("movements", null, mov.toContentValues())
+            }
+            db.delete("items", "id = ?", arrayOf(item.id))
+            db.setTransactionSuccessful()
+            return Result.success(item)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     private fun hashPassword(raw: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray())
         return bytes.joinToString("") { "%02x".format(it) }

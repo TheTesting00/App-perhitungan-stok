@@ -388,6 +388,56 @@ class FirebaseWarehouseService(private val context: Context) {
         }.await()
     }
 
+    suspend fun deleteItem(barcode: String, user: AppUser): Result<WarehouseItem> = runCatching {
+        val docId = sanitizeBarcodeId(barcode)
+        val itemRef = db.collection("items").document(docId)
+        val now = System.currentTimeMillis()
+
+        db.runTransaction { tx ->
+            val snap = tx.get(itemRef)
+            if (!snap.exists()) {
+                throw IllegalArgumentException("Barang dengan kode '$barcode' tidak ditemukan.")
+            }
+            val rawBarcode = snap.getString("barcode") ?: barcode
+            val itemName = snap.getString("name") ?: barcode
+            val before = (snap.getLong("currentStock") ?: 0L).toInt()
+            val deleted = WarehouseItem(
+                id = docId,
+                barcode = rawBarcode,
+                name = itemName,
+                category = snap.getString("category") ?: "Umum",
+                unit = snap.getString("unit") ?: "pcs",
+                currentStock = before,
+                minStock = (snap.getLong("minStock") ?: 0L).toInt(),
+                rackLocation = snap.getString("rackLocation") ?: "Gudang Utama",
+                updatedAt = now,
+                updatedBy = user.email
+            )
+            if (before > 0) {
+                val movRef = db.collection("movements").document("mov-${UUID.randomUUID().toString().take(8)}")
+                tx.set(
+                    movRef,
+                    mapOf(
+                        "itemId" to docId,
+                        "barcode" to rawBarcode,
+                        "itemName" to itemName,
+                        "type" to MovementType.ADJUST.name,
+                        "quantity" to before,
+                        "stockBefore" to before,
+                        "stockAfter" to 0,
+                        "note" to "Barang dibuang / dihapus dari daftar stok",
+                        "isAutomatic" to false,
+                        "userEmail" to user.email,
+                        "userName" to user.fullName,
+                        "timestamp" to now
+                    )
+                )
+            }
+            tx.delete(itemRef)
+            deleted
+        }.await()
+    }
+
     private fun sanitizeBarcodeId(barcode: String): String =
         barcode.trim().replace("/", "_").replace(".", "_")
 }

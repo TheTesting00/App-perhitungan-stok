@@ -184,6 +184,9 @@ private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
                             },
                             onRecordMovement = { code, type, qty, note ->
                                 vm.recordMovement(code, type, qty, note, isAutomatic = false)
+                            },
+                            onDeleteItem = { code ->
+                                vm.deleteItem(code)
                             }
                         )
 

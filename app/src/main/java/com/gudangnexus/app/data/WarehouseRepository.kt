@@ -162,6 +162,18 @@ class WarehouseRepository(context: Context) {
         }
     }
 
+    suspend fun deleteItem(barcode: String): Result<WarehouseItem> {
+        val user = _currentUser.value
+            ?: return Result.failure(IllegalStateException("Harus login terlebih dahulu."))
+        return if (backendMode == BackendMode.FIREBASE) {
+            firebaseService.deleteItem(barcode, user)
+        } else {
+            localDb.deleteItem(barcode, user).also {
+                if (it.isSuccess) refreshLocalData()
+            }
+        }
+    }
+
     fun findItemByBarcode(barcode: String): WarehouseItem? {
         val clean = barcode.trim()
         return _items.value.firstOrNull { it.barcode.equals(clean, ignoreCase = true) }
