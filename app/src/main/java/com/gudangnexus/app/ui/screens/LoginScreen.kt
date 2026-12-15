@@ -21,8 +21,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -41,7 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -53,67 +54,105 @@ import androidx.compose.ui.unit.sp
 import com.gudangnexus.app.model.BackendMode
 import com.gudangnexus.app.ui.components.CyberTextField
 import com.gudangnexus.app.ui.components.GlassCard
+import com.gudangnexus.app.ui.components.NordicLandscapeCanvas
 import com.gudangnexus.app.ui.components.StatusPill
+import com.gudangnexus.app.ui.theme.AppThemeMode
 import com.gudangnexus.app.ui.theme.CyberColors
 
 @Composable
 fun LoginScreen(
     backendMode: BackendMode,
+    themeMode: AppThemeMode,
     isLoading: Boolean,
+    onToggleTheme: () -> Unit,
     onLogin: (String, String) -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    val isLight = CyberColors.IsLight
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 40.dp),
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(86.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            Color(0xFFFCD9B8),
-                            Color(0xFFB5A4FA),
-                            Color(0xFF6B5CE7)
-                        )
-                    )
-                )
-                .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape),
-            contentAlignment = Alignment.Center
+        // Tombol switch tema di pojok kanan atas
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Bedtime,
-                contentDescription = "GudangNexus Logo",
-                tint = Color.White,
-                modifier = Modifier.size(42.dp)
-            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(CyberColors.GlassCard)
+                    .border(1.dp, CyberColors.BorderGlow, RoundedCornerShape(50))
+                    .clickable(onClick = onToggleTheme)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (themeMode == AppThemeMode.NORDIC_BLUSH) {
+                        Icons.Rounded.DarkMode
+                    } else {
+                        Icons.Rounded.LightMode
+                    },
+                    contentDescription = "Ganti Tema",
+                    tint = CyberColors.TextPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = themeMode.label,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CyberColors.TextPrimary
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        Text(
-            text = "GudangNexus",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp,
-            color = CyberColors.TextPrimary
-        )
-        Text(
-            text = "Stok Gudang, Barcode & Rekap Bulanan ✨",
-            fontSize = 13.sp,
-            color = CyberColors.TextSecondary
-        )
+        // Kartu ilustrasi Nordic di atas form login (seperti Mockup #4)
+        val bannerShape = RoundedCornerShape(24.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(132.dp)
+                .then(
+                    if (isLight) Modifier.shadow(8.dp, bannerShape, ambientColor = Color(0x22B48A78))
+                    else Modifier
+                )
+                .clip(bannerShape)
+                .border(1.dp, CyberColors.BorderGlow, bannerShape)
+        ) {
+            NordicLandscapeCanvas(
+                modifier = Modifier.fillMaxSize(),
+                darkMode = !isLight
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "GudangNexus",
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+                Text(
+                    text = "Stok Gudang, Barcode & Rekap Bulanan",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+            }
+        }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         StatusPill(
             label = backendMode.label.uppercase(),
@@ -121,7 +160,7 @@ fun LoginScreen(
             showDot = true
         )
 
-        Spacer(modifier = Modifier.height(26.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         GlassCard(glowColor = CyberColors.NeonCyan, contentPadding = 20.dp) {
             Text(
@@ -181,10 +220,10 @@ fun LoginScreen(
             Button(
                 onClick = { onLogin(email, password) },
                 enabled = !isLoading,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF9F8BFF),
-                    contentColor = Color.White
+                    containerColor = CyberColors.NeonCyan,
+                    contentColor = if (isLight) Color.White else CyberColors.ObsidianBg
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -193,7 +232,7 @@ fun LoginScreen(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
-                        color = Color.White,
+                        color = if (isLight) Color.White else CyberColors.ObsidianBg,
                         strokeWidth = 2.5.dp
                     )
                 } else {
@@ -205,7 +244,7 @@ fun LoginScreen(
         }
 
         if (backendMode == BackendMode.LOCAL_DEMO) {
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             GlassCard(glowColor = CyberColors.CyberAmber, contentPadding = 14.dp) {
                 Text(
                     text = "Akun Bawaan Developer (Ketuk untuk isi cepat):",
@@ -242,9 +281,9 @@ private fun QuickAccountRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(CyberColors.DeepVioletSurface.copy(alpha = 0.65f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(CyberColors.DeepVioletSurface.copy(alpha = 0.72f))
+            .border(1.dp, CyberColors.BorderGlow, RoundedCornerShape(14.dp))
             .clickable { onPick(email, pass) }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -254,6 +293,13 @@ private fun QuickAccountRow(
             Text(role, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CyberColors.TextPrimary)
             Text("$email • $pass", fontSize = 11.sp, color = CyberColors.TextSecondary)
         }
-        Text("Pakai", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberColors.NeonEmerald)
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(CyberColors.NeonEmeraldSoft)
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text("Pakai", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberColors.NeonEmerald)
+        }
     }
 }

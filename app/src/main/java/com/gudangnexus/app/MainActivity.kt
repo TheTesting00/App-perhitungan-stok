@@ -1,5 +1,6 @@
 package com.gudangnexus.app
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,11 +50,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gudangnexus.app.model.MovementType
 import com.gudangnexus.app.ui.components.CosmicTwilightBackground
@@ -63,6 +68,7 @@ import com.gudangnexus.app.ui.screens.InventoryScreen
 import com.gudangnexus.app.ui.screens.LoginScreen
 import com.gudangnexus.app.ui.screens.MonthlyReportScreen
 import com.gudangnexus.app.ui.screens.ScanScreen
+import com.gudangnexus.app.ui.theme.AppThemeMode
 import com.gudangnexus.app.ui.theme.CyberColors
 import com.gudangnexus.app.ui.theme.GudangNexusTheme
 import com.gudangnexus.app.viewmodel.AppTab
@@ -75,15 +81,32 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            GudangNexusTheme {
-                GudangNexusRoot()
-            }
+            GudangNexusAppEntry()
         }
     }
 }
 
 @Composable
-private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
+private fun GudangNexusAppEntry(vm: MainViewModel = viewModel()) {
+    val themeMode by vm.themeMode.collectAsState()
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            val isLight = themeMode == AppThemeMode.NORDIC_BLUSH
+            controller.isAppearanceLightStatusBars = isLight
+            controller.isAppearanceLightNavigationBars = isLight
+        }
+    }
+
+    GudangNexusTheme(themeMode = themeMode) {
+        GudangNexusRoot(vm = vm, themeMode = themeMode)
+    }
+}
+
+@Composable
+private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
     val user by vm.currentUser.collectAsState()
     val items by vm.items.collectAsState()
     val filteredItems by vm.filteredItems.collectAsState()
@@ -112,7 +135,9 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
         if (user == null) {
             LoginScreen(
                 backendMode = vm.backendMode,
+                themeMode = themeMode,
                 isLoading = isLoading,
+                onToggleTheme = vm::toggleThemeMode,
                 onLogin = vm::login
             )
         } else {
@@ -120,7 +145,7 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
             Scaffold(
                 containerColor = Color.Transparent,
                 bottomBar = {
-                    TwilightBottomBar(
+                    AdaptiveBottomBar(
                         selectedTab = selectedTab,
                         onSelectTab = vm::selectTab
                     )
@@ -135,9 +160,11 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
                         AppTab.DASHBOARD -> DashboardScreen(
                             user = activeUser,
                             backendMode = vm.backendMode,
+                            themeMode = themeMode,
                             items = items,
                             movements = movements,
                             monthlyTotals = monthlyReport.second,
+                            onToggleTheme = vm::toggleThemeMode,
                             onQuickScanClick = { vm.selectTab(AppTab.SCAN) },
                             onQuickManualIn = { quickManualMoveType = MovementType.IN },
                             onQuickManualOut = { quickManualMoveType = MovementType.OUT },
@@ -193,7 +220,9 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
                         AppTab.ACCOUNTS -> AccountsScreen(
                             currentUser = activeUser,
                             backendMode = vm.backendMode,
+                            themeMode = themeMode,
                             allUsers = users,
+                            onSelectTheme = vm::setThemeMode,
                             onCreateAccount = vm::createStaffAccount,
                             onToggleActive = vm::toggleUserActive,
                             onLogout = vm::logout
@@ -232,10 +261,13 @@ private fun GudangNexusRoot(vm: MainViewModel = viewModel()) {
 }
 
 @Composable
-private fun TwilightBottomBar(
+private fun AdaptiveBottomBar(
     selectedTab: AppTab,
     onSelectTab: (AppTab) -> Unit
 ) {
+    val isLight = CyberColors.IsLight
+    val shape = RoundedCornerShape(32.dp)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -245,17 +277,30 @@ private fun TwilightBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(32.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color(0xD9241C54),
-                            Color(0xE62B2263),
-                            Color(0xD9241C54)
-                        )
-                    )
+                .then(
+                    if (isLight) {
+                        Modifier.shadow(10.dp, shape, ambientColor = Color(0x28B48A78))
+                    } else Modifier
                 )
-                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(32.dp))
+                .clip(shape)
+                .background(
+                    if (isLight) {
+                        Brush.horizontalGradient(listOf(Color.White, Color(0xFFFFFAF7)))
+                    } else {
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color(0xD9241C54),
+                                Color(0xE62B2263),
+                                Color(0xD9241C54)
+                            )
+                        )
+                    }
+                )
+                .border(
+                    1.dp,
+                    if (isLight) CyberColors.BorderGlow else Color.White.copy(alpha = 0.16f),
+                    shape
+                )
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
@@ -287,15 +332,19 @@ private fun TwilightBottomBar(
                             .clip(CircleShape)
                             .then(
                                 if (isSelected) {
-                                    Modifier.background(
-                                        Brush.radialGradient(
-                                            listOf(
-                                                Color(0xFFA78BFA).copy(alpha = 0.72f),
-                                                Color(0xFF7C5CFF).copy(alpha = 0.35f),
-                                                Color.Transparent
+                                    if (isLight) {
+                                        Modifier.background(Color(0xFFFCE4DA))
+                                    } else {
+                                        Modifier.background(
+                                            Brush.radialGradient(
+                                                listOf(
+                                                    Color(0xFFA78BFA).copy(alpha = 0.72f),
+                                                    Color(0xFF7C5CFF).copy(alpha = 0.35f),
+                                                    Color.Transparent
+                                                )
                                             )
                                         )
-                                    )
+                                    }
                                 } else Modifier
                             ),
                         contentAlignment = Alignment.Center
@@ -303,7 +352,11 @@ private fun TwilightBottomBar(
                         Icon(
                             imageVector = icon,
                             contentDescription = tab.label,
-                            tint = if (isSelected) Color.White else CyberColors.TextSecondary,
+                            tint = when {
+                                isSelected && isLight -> Color(0xFF1F293D)
+                                isSelected -> Color.White
+                                else -> CyberColors.TextMuted
+                            },
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -312,7 +365,7 @@ private fun TwilightBottomBar(
                         text = tab.label,
                         fontSize = 10.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) Color.White else CyberColors.TextMuted
+                        color = if (isSelected) CyberColors.TextPrimary else CyberColors.TextMuted
                     )
                 }
             }
@@ -325,8 +378,8 @@ private fun FeedbackToast(banner: FeedbackBanner) {
     val accent = if (banner.isError) CyberColors.CrimsonCoral else CyberColors.NeonEmerald
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = CyberColors.DeepVioletSurface.copy(alpha = 0.96f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
+        color = if (CyberColors.IsLight) Color.White else CyberColors.DeepVioletSurface.copy(alpha = 0.96f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
         shadowElevation = 10.dp
     ) {
         Row(

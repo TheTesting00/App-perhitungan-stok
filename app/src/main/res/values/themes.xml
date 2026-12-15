@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.GudangNexus" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#0E0B29</item>
-        <item name="android:navigationBarColor">#0E0B29</item>
-        <item name="android:windowBackground">#0E0B29</item>
+    <style name="Theme.GudangNexus" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FDF2ED</item>
+        <item name="android:navigationBarColor">#FDF2ED</item>
+        <item name="android:windowBackground">#FDF2ED</item>
     </style>
 </resources>

@@ -336,7 +336,7 @@ fun StockMovementDialog(
                         MovementType.OUT -> CyberColors.CrimsonCoral
                         MovementType.ADJUST -> CyberColors.CyberAmber
                     },
-                    contentColor = CyberColors.ObsidianBg
+                    contentColor = if (CyberColors.IsLight) androidx.compose.ui.graphics.Color.White else CyberColors.ObsidianBg
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {

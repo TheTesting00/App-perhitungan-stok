@@ -1,6 +1,7 @@
 package com.gudangnexus.app.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gudangnexus.app.data.WarehouseRepository
@@ -12,6 +13,7 @@ import com.gudangnexus.app.model.MovementType
 import com.gudangnexus.app.model.StockMovement
 import com.gudangnexus.app.model.UserRole
 import com.gudangnexus.app.model.WarehouseItem
+import com.gudangnexus.app.ui.theme.AppThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,12 +51,23 @@ data class FeedbackBanner(
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = WarehouseRepository(application)
+    private val themePrefs = application.getSharedPreferences("gudang_theme", Context.MODE_PRIVATE)
 
     val backendMode: BackendMode = repository.backendMode
     val currentUser: StateFlow<AppUser?> = repository.currentUser
     val items: StateFlow<List<WarehouseItem>> = repository.items
     val movements: StateFlow<List<StockMovement>> = repository.movements
     val users: StateFlow<List<AppUser>> = repository.users
+
+    private val _themeMode = MutableStateFlow(
+        runCatching {
+            AppThemeMode.valueOf(
+                themePrefs.getString("theme_mode", AppThemeMode.NORDIC_BLUSH.name)
+                    ?: AppThemeMode.NORDIC_BLUSH.name
+            )
+        }.getOrDefault(AppThemeMode.NORDIC_BLUSH)
+    )
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -122,6 +135,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTab(tab: AppTab) {
         _selectedTab.value = tab
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        _themeMode.value = mode
+        themePrefs.edit().putString("theme_mode", mode.name).apply()
+    }
+
+    fun toggleThemeMode() {
+        val next = if (_themeMode.value == AppThemeMode.NORDIC_BLUSH) {
+            AppThemeMode.TWILIGHT_DUSK
+        } else {
+            AppThemeMode.NORDIC_BLUSH
+        }
+        setThemeMode(next)
     }
 
     fun setSearchQuery(q: String) {
