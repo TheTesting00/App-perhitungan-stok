@@ -25,12 +25,12 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.gudangnexus.app.model.BackendMode
 import com.gudangnexus.app.ui.components.CyberTextField
 import com.gudangnexus.app.ui.components.GlassCard
+import com.gudangnexus.app.ui.components.NeonPulseSpinner
 import com.gudangnexus.app.ui.components.NordicLandscapeCanvas
 import com.gudangnexus.app.ui.components.StatusPill
 import com.gudangnexus.app.ui.theme.AppThemeMode
@@ -65,7 +66,8 @@ fun LoginScreen(
     themeMode: AppThemeMode,
     isLoading: Boolean,
     onToggleTheme: () -> Unit,
-    onLogin: (String, String) -> Unit
+    onLogin: (String, String) -> Unit,
+    onExitApp: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -80,11 +82,36 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Tombol switch tema di pojok kanan atas
+        // Tombol switch tema & tombol keluar aplikasi di baris atas
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(CyberColors.CrimsonCoralSoft)
+                    .border(1.dp, CyberColors.CrimsonCoral.copy(alpha = 0.4f), RoundedCornerShape(50))
+                    .clickable(onClick = onExitApp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PowerSettingsNew,
+                    contentDescription = "Keluar Aplikasi",
+                    tint = CyberColors.CrimsonCoral,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Exit",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CyberColors.CrimsonCoral
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -230,9 +257,8 @@ fun LoginScreen(
                     .height(52.dp)
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = if (isLight) Color.White else CyberColors.ObsidianBg,
+                    NeonPulseSpinner(
+                        size = 26.dp,
                         strokeWidth = 2.5.dp
                     )
                 } else {

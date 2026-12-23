@@ -1,10 +1,21 @@
 package com.gudangnexus.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -26,14 +37,20 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -432,4 +449,207 @@ fun CyberTextField(
         ),
         modifier = modifier.fillMaxWidth()
     )
+}
+
+/**
+ * Animasi loading gaya Neon (dual arc berputar berlawanan arah + efek glow cyan & magenta).
+ */
+@Composable
+fun NeonPulseSpinner(
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+    strokeWidth: Dp = 4.dp
+) {
+    val transition = rememberInfiniteTransition(label = "neon_spinner")
+    val outerAngle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1250, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "outer_angle"
+    )
+    val innerAngle by transition.animateFloat(
+        initialValue = 360f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "inner_angle"
+    )
+    val pulse by transition.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse"
+    )
+
+    Canvas(modifier = modifier.size(size)) {
+        val strokePx = strokeWidth.toPx()
+        val glowStrokePx = strokePx * 2.6f
+        val insetOuter = glowStrokePx * 0.6f
+        val outerSize = Size(this.size.width - insetOuter * 2f, this.size.height - insetOuter * 2f)
+
+        // Radial neon aura
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFF00E5FF).copy(alpha = 0.24f * pulse),
+                    Color(0xFFFF2ED1).copy(alpha = 0.14f * pulse),
+                    Color.Transparent
+                )
+            ),
+            radius = this.size.minDimension * 0.55f
+        )
+
+        // Outer Cyan-to-Violet neon arc + glow
+        rotate(outerAngle) {
+            val cyanBrush = Brush.sweepGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color(0xFF00E5FF),
+                    Color(0xFF7C5CFF),
+                    Color.Transparent
+                )
+            )
+            drawArc(
+                brush = cyanBrush,
+                startAngle = 15f,
+                sweepAngle = 210f,
+                useCenter = false,
+                topLeft = Offset(insetOuter, insetOuter),
+                size = outerSize,
+                alpha = 0.32f * pulse,
+                style = Stroke(width = glowStrokePx, cap = StrokeCap.Round)
+            )
+            drawArc(
+                brush = cyanBrush,
+                startAngle = 15f,
+                sweepAngle = 210f,
+                useCenter = false,
+                topLeft = Offset(insetOuter, insetOuter),
+                size = outerSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+        }
+
+        // Inner Magenta-to-Amber counter-rotating neon arc
+        val innerInset = insetOuter + strokePx * 2.3f
+        val innerDim = (this.size.width - innerInset * 2f).coerceAtLeast(4f)
+        val innerSize = Size(innerDim, innerDim)
+        rotate(innerAngle) {
+            val magentaBrush = Brush.sweepGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color(0xFFFF2ED1),
+                    Color(0xFFFF9E00),
+                    Color.Transparent
+                )
+            )
+            drawArc(
+                brush = magentaBrush,
+                startAngle = 45f,
+                sweepAngle = 185f,
+                useCenter = false,
+                topLeft = Offset(innerInset, innerInset),
+                size = innerSize,
+                alpha = 0.32f * pulse,
+                style = Stroke(width = glowStrokePx * 0.8f, cap = StrokeCap.Round)
+            )
+            drawArc(
+                brush = magentaBrush,
+                startAngle = 45f,
+                sweepAngle = 185f,
+                useCenter = false,
+                topLeft = Offset(innerInset, innerInset),
+                size = innerSize,
+                style = Stroke(width = strokePx * 0.82f, cap = StrokeCap.Round)
+            )
+        }
+
+        // Pulsing neon core dot
+        drawCircle(
+            color = Color(0xFF00E5FF).copy(alpha = 0.85f * pulse),
+            radius = (this.size.minDimension * 0.085f) * (0.8f + 0.25f * pulse)
+        )
+    }
+}
+
+/**
+ * Overlay loading fullscreen bergaya Neon Glassmorphism.
+ */
+@Composable
+fun NeonLoadingOverlay(
+    visible: Boolean,
+    label: String = "Memuat HitStok...",
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(200)),
+        exit = fadeOut(tween(250)),
+        modifier = modifier.fillMaxSize()
+    ) {
+        val blocker = remember { MutableInteractionSource() }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xA6080C18))
+                .clickable(
+                    interactionSource = blocker,
+                    indication = null,
+                    onClick = {}
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            val cardShape = RoundedCornerShape(26.dp)
+            Column(
+                modifier = Modifier
+                    .width(230.dp)
+                    .clip(cardShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xF2121B30),
+                                Color(0xF20B1020)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.5.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                Color(0xFF00E5FF),
+                                Color(0xFF8B5CF6),
+                                Color(0xFFFF2ED1)
+                            )
+                        ),
+                        shape = cardShape
+                    )
+                    .padding(horizontal = 24.dp, vertical = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                NeonPulseSpinner(size = 72.dp, strokeWidth = 4.5.dp)
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "HITSTOK",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.4.sp,
+                    color = Color(0xFF00E5FF)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = label,
+                    fontSize = 12.sp,
+                    color = Color(0xFFE2E8F0)
+                )
+            }
+        }
+    }
 }

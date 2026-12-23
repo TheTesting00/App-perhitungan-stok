@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,7 +66,8 @@ fun AccountsScreen(
     onSelectTheme: (AppThemeMode) -> Unit,
     onCreateAccount: (email: String, password: String, fullName: String, role: UserRole, onDone: () -> Unit) -> Unit,
     onToggleActive: (uid: String, active: Boolean) -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onExitApp: () -> Unit = {}
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
 
@@ -199,6 +201,20 @@ fun AccountsScreen(
                     Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("KELUAR DARI AKUN", fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onExitApp,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CyberColors.CrimsonCoral,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("KELUAR APLIKASI (EXIT)", fontWeight = FontWeight.Bold)
                 }
             }
         }

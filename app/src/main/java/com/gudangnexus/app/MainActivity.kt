@@ -3,6 +3,7 @@ package com.gudangnexus.app
 import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
@@ -35,10 +36,14 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -53,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +67,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gudangnexus.app.model.MovementType
 import com.gudangnexus.app.ui.components.CosmicTwilightBackground
+import com.gudangnexus.app.ui.components.NeonLoadingOverlay
 import com.gudangnexus.app.ui.components.StockMovementDialog
 import com.gudangnexus.app.ui.screens.AccountsScreen
 import com.gudangnexus.app.ui.screens.DashboardScreen
@@ -122,12 +129,28 @@ private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
     val reportMonth by vm.reportMonth.collectAsState()
     val monthlyReport by vm.monthlyReport.collectAsState()
 
+    val context = LocalContext.current
     var quickManualMoveType by remember { mutableStateOf<MovementType?>(null) }
+    var showExitDialog by remember { mutableStateOf(false) }
+    var isStartupLoading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        delay(1150L)
+        isStartupLoading = false
+    }
 
     LaunchedEffect(feedback?.timestamp) {
         if (feedback != null) {
             delay(3600L)
             vm.clearFeedback()
+        }
+    }
+
+    BackHandler {
+        if (user != null && selectedTab != AppTab.DASHBOARD) {
+            vm.selectTab(AppTab.DASHBOARD)
+        } else {
+            showExitDialog = true
         }
     }
 
@@ -138,7 +161,8 @@ private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
                 themeMode = themeMode,
                 isLoading = isLoading,
                 onToggleTheme = vm::toggleThemeMode,
-                onLogin = vm::login
+                onLogin = vm::login,
+                onExitApp = { showExitDialog = true }
             )
         } else {
             val activeUser = user!!
@@ -169,7 +193,9 @@ private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
                             onQuickManualIn = { quickManualMoveType = MovementType.IN },
                             onQuickManualOut = { quickManualMoveType = MovementType.OUT },
                             onOpenMonthly = { vm.selectTab(AppTab.MONTHLY) },
-                            onOpenAccounts = { vm.selectTab(AppTab.ACCOUNTS) }
+                            onOpenInventory = { vm.selectTab(AppTab.INVENTORY) },
+                            onOpenAccounts = { vm.selectTab(AppTab.ACCOUNTS) },
+                            onExitApp = { showExitDialog = true }
                         )
 
                         AppTab.INVENTORY -> InventoryScreen(
@@ -229,7 +255,8 @@ private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
                             onSelectTheme = vm::setThemeMode,
                             onCreateAccount = vm::createStaffAccount,
                             onToggleActive = vm::toggleUserActive,
-                            onLogout = vm::logout
+                            onLogout = vm::logout,
+                            onExitApp = { showExitDialog = true }
                         )
                     }
                 }
@@ -249,6 +276,52 @@ private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
                 FeedbackToast(banner)
             }
         }
+
+        NeonLoadingOverlay(
+            visible = isStartupLoading || isLoading,
+            label = if (isStartupLoading) "Menyiapkan Gudang..." else "Memproses Data..."
+        )
+    }
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            containerColor = CyberColors.DeepSurface,
+            title = {
+                Text(
+                    text = "Keluar dari HitStok?",
+                    fontWeight = FontWeight.Bold,
+                    color = CyberColors.TextPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "Data stok gudang tetap tersimpan aman. Anda yakin ingin menutup aplikasi sekarang?",
+                    fontSize = 13.sp,
+                    color = CyberColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showExitDialog = false
+                        (context as? Activity)?.finishAndRemoveTask()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CyberColors.CrimsonCoral,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Ya, Keluar", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) {
+                    Text("Batal", color = CyberColors.TextSecondary)
+                }
+            }
+        )
     }
 
     quickManualMoveType?.let { type ->

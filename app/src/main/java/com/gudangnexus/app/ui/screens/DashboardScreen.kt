@@ -1,6 +1,5 @@
 package com.gudangnexus.app.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +29,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Settings
@@ -43,12 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gudangnexus.app.model.AppUser
@@ -65,8 +63,6 @@ import com.gudangnexus.app.ui.theme.CyberColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun DashboardScreen(
@@ -81,7 +77,9 @@ fun DashboardScreen(
     onQuickManualIn: () -> Unit,
     onQuickManualOut: () -> Unit,
     onOpenMonthly: () -> Unit,
-    onOpenAccounts: () -> Unit = {}
+    onOpenInventory: () -> Unit = {},
+    onOpenAccounts: () -> Unit = {},
+    onExitApp: () -> Unit = {}
 ) {
     val totalUnits = items.sumOf { it.currentStock }
     val lowStockItems = items.filter { it.isLowStock || it.isOutOfStock }
@@ -92,7 +90,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header minimalis (seperti mockup referensi atas)
+        // Header rapi: Brand + Tema + Pengaturan + Exit Aplikasi
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -102,8 +100,8 @@ fun DashboardScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(CyberColors.NeonCyan),
                         contentAlignment = Alignment.Center
                     ) {
@@ -111,15 +109,15 @@ fun DashboardScreen(
                             imageVector = Icons.Rounded.Inventory2,
                             contentDescription = null,
                             tint = if (isLight) Color.White else CyberColors.ObsidianBg,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
                             text = "HitStok",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             color = CyberColors.TextPrimary
                         )
                         Text(
@@ -131,114 +129,75 @@ fun DashboardScreen(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Tombol switch tema (Nordic Blush <-> Twilight Dusk)
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(CyberColors.GlassCard)
-                            .border(1.dp, CyberColors.BorderGlow, CircleShape)
-                            .clickable(onClick = onToggleTheme),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (themeMode == AppThemeMode.NORDIC_BLUSH) {
-                                Icons.Rounded.DarkMode
-                            } else {
-                                Icons.Rounded.LightMode
-                            },
-                            contentDescription = "Ganti Tema",
-                            tint = CyberColors.TextPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(CyberColors.GlassCard)
-                            .border(1.dp, CyberColors.BorderGlow, CircleShape)
-                            .clickable(onClick = onOpenAccounts),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Akun & Pengaturan",
-                            tint = CyberColors.TextPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    HeaderCircleButton(
+                        icon = if (themeMode == AppThemeMode.NORDIC_BLUSH) {
+                            Icons.Rounded.DarkMode
+                        } else {
+                            Icons.Rounded.LightMode
+                        },
+                        contentDescription = "Ganti Tema",
+                        tint = CyberColors.TextPrimary,
+                        bgColor = CyberColors.GlassCard,
+                        borderColor = CyberColors.BorderGlow,
+                        onClick = onToggleTheme
+                    )
+                    HeaderCircleButton(
+                        icon = Icons.Rounded.Settings,
+                        contentDescription = "Akun & Pengaturan",
+                        tint = CyberColors.TextPrimary,
+                        bgColor = CyberColors.GlassCard,
+                        borderColor = CyberColors.BorderGlow,
+                        onClick = onOpenAccounts
+                    )
+                    HeaderCircleButton(
+                        icon = Icons.Rounded.PowerSettingsNew,
+                        contentDescription = "Keluar Aplikasi",
+                        tint = CyberColors.CrimsonCoral,
+                        bgColor = CyberColors.CrimsonCoralSoft,
+                        borderColor = CyberColors.CrimsonCoral.copy(alpha = 0.45f),
+                        onClick = onExitApp
+                    )
                 }
             }
         }
 
-        // Baris Sun Dial + Sapaan + Badge Slate Teal (terinspirasi Mockup #1)
+        // Sapaan ringkas & status akun + badge SKU rapi sejajar
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    NordicSunDialBadge(
-                        valueText = "%,d".format(totalUnits),
-                        isLight = isLight
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Halo, ${user.fullName}",
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = CyberColors.TextPrimary
                     )
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            text = "Halo, ${user.fullName}",
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = CyberColors.TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Total stok gudang siap dipantau",
-                            fontSize = 12.sp,
-                            color = CyberColors.TextSecondary
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${user.role.label} • Stok gudang siap dipantau",
+                        fontSize = 12.sp,
+                        color = CyberColors.TextSecondary
+                    )
                 }
-
-                // Badge lingkaran Slate Teal kanan atas (Mockup #1)
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(if (isLight) Color(0xFFB5C7CE) else CyberColors.NeonCyanSoft)
-                        .border(1.dp, CyberColors.BorderGlow, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "${items.size}",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (isLight) Color(0xFF1F293D) else CyberColors.TextPrimary
-                        )
-                        Text(
-                            text = "SKU",
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isLight) Color(0xFF334155) else CyberColors.TextSecondary
-                        )
-                    }
-                }
+                Spacer(modifier = Modifier.width(10.dp))
+                StatusPill(
+                    label = "${items.size} JENIS",
+                    color = CyberColors.NeonCyan,
+                    showDot = true
+                )
             }
         }
 
-        // Kartu Ilustrasi Gunung & Pinus Nordic + Tombol Scan Barcode (Mockup #1, #4, #5)
+        // Kartu Utama Total Stok Gudang + Ilustrasi Nordic + Tombol Scan Cepat
         item {
             val cardShape = RoundedCornerShape(26.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(206.dp)
+                    .height(198.dp)
                     .then(
                         if (isLight) {
                             Modifier.shadow(
@@ -258,16 +217,26 @@ fun DashboardScreen(
                     darkMode = !isLight
                 )
 
-                // Label kecil di langit atas kartu
-                StatusPill(
-                    label = "${monthlyTotals.movementCount} MUTASI BULAN INI",
-                    color = if (isLight) Color(0xFF232F46) else Color(0xFFFDE6D2),
+                Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(14.dp)
-                )
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusPill(
+                        label = "${monthlyTotals.movementCount} MUTASI BULAN INI",
+                        color = if (isLight) Color(0xFF232F46) else Color(0xFFFDE6D2)
+                    )
+                    if (lowStockItems.isNotEmpty()) {
+                        StatusPill(
+                            label = "${lowStockItems.size} MENIPIS",
+                            color = CyberColors.CrimsonCoral
+                        )
+                    }
+                }
 
-                // Konten di atas bukit Ink Navy bagian bawah kartu
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -278,21 +247,21 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Total Stok Gudang",
-                            fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.80f)
+                            text = "Total Stok di Gudang",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.84f)
                         )
                         Text(
                             text = "%,d Unit".format(totalUnits),
                             style = TextStyle(
-                                fontSize = 24.sp,
+                                fontSize = 28.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White,
                                 fontFeatureSettings = "tnum"
                             )
                         )
                         Text(
-                            text = "Ketuk untuk Scan Barcode / Kode",
+                            text = "Ketuk untuk Scan Barcode / Input Kode",
                             fontSize = 11.sp,
                             color = Color(0xFFFAD8C7)
                         )
@@ -317,15 +286,21 @@ fun DashboardScreen(
             }
         }
 
-        // Kartu Pill Putih Minimalis (terinspirasi Mockup #2 & #3)
+        // Aksi Cepat 2x2 Grid yang rapi & seragam
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Aksi Cepat",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CyberColors.TextPrimary
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     NordicPillActionCard(
-                        title = "Masuk",
+                        title = "Barang Masuk",
                         subtitle = "Tambah manual",
                         icon = Icons.Rounded.Add,
                         circleBg = if (isLight) Color(0xFF232F46) else CyberColors.NeonEmerald,
@@ -334,7 +309,7 @@ fun DashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                     NordicPillActionCard(
-                        title = "Keluar",
+                        title = "Barang Keluar",
                         subtitle = "Catat keluar",
                         icon = Icons.Rounded.Remove,
                         circleBg = if (isLight) Color(0xFFE3826B) else CyberColors.CrimsonCoral,
@@ -348,7 +323,7 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     NordicPillActionCard(
-                        title = "Scan Kode",
+                        title = "Scan Barcode",
                         subtitle = "Auto +1 / -1",
                         icon = Icons.Rounded.QrCodeScanner,
                         circleBg = if (isLight) Color(0xFF95B2BD) else CyberColors.NeonCyan,
@@ -357,8 +332,8 @@ fun DashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                     NordicPillActionCard(
-                        title = "Opname",
-                        subtitle = "Rekap bulanan",
+                        title = "Rekap & Opname",
+                        subtitle = "Hitung bulanan",
                         icon = Icons.AutoMirrored.Rounded.FactCheck,
                         circleBg = if (isLight) Color(0xFFF7C9B6) else CyberColors.CyberAmber,
                         iconTint = Color(0xFF1F293D),
@@ -369,7 +344,7 @@ fun DashboardScreen(
             }
         }
 
-        // Ringkasan Perhitungan Bulanan (Mockup #2 style card)
+        // Ringkasan Perhitungan Bulanan
         item {
             GlassCard(glowColor = CyberColors.ElectricViolet, onClick = onOpenMonthly) {
                 Row(
@@ -379,7 +354,7 @@ fun DashboardScreen(
                 ) {
                     Text(
                         text = "Ringkasan Bulanan",
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = CyberColors.TextPrimary
                     )
@@ -413,28 +388,40 @@ fun DashboardScreen(
 
         if (lowStockItems.isNotEmpty()) {
             item {
-                GlassCard(glowColor = CyberColors.CyberAmber) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.WarningAmber,
-                            contentDescription = null,
-                            tint = CyberColors.CyberAmber,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                GlassCard(glowColor = CyberColors.CyberAmber, onClick = onOpenInventory) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = CyberColors.CyberAmber,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Stok Menipis (${lowStockItems.size})",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CyberColors.CyberAmber
+                            )
+                        }
                         Text(
-                            text = "Stok Menipis (${lowStockItems.size} Barang)",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CyberColors.CyberAmber
+                            text = "Lihat Stok",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = CyberColors.TextSecondary
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    lowStockItems.take(4).forEach { item ->
+                    lowStockItems.take(3).forEach { item ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 3.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
@@ -462,8 +449,8 @@ fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Aktivitas Keluar Masuk",
-                    fontSize = 16.sp,
+                    text = "Aktivitas Terbaru",
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = CyberColors.TextPrimary
                 )
@@ -486,7 +473,7 @@ fun DashboardScreen(
                 }
             }
         } else {
-            items(movements.take(10), key = { it.id }) { mov ->
+            items(movements.take(5), key = { it.id }) { mov ->
                 MovementRowCard(mov)
             }
         }
@@ -494,57 +481,28 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun NordicSunDialBadge(
-    valueText: String,
-    isLight: Boolean
+private fun HeaderCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    bgColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit
 ) {
-    val bgColor = if (isLight) Color.White else CyberColors.GlassCardElevated
-    val sunColor = if (isLight) Color(0xFFF6C29F) else Color(0xFFF9C89B)
-    val dotColor = if (isLight) Color(0xFFE09F7D) else Color(0xFFC4B5FD)
-
     Box(
         modifier = Modifier
-            .size(78.dp)
-            .then(
-                if (isLight) {
-                    Modifier.shadow(6.dp, CircleShape, ambientColor = Color(0x22B48A78))
-                } else Modifier
-            )
+            .size(38.dp)
             .clip(CircleShape)
             .background(bgColor)
-            .border(1.dp, CyberColors.BorderGlow, CircleShape),
+            .border(1.dp, borderColor, CircleShape)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val c = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(
-                color = sunColor.copy(alpha = 0.48f),
-                radius = size.minDimension * 0.30f,
-                center = c
-            )
-            // Titik-titik melingkar di bagian atas seperti dial di referensi #1
-            for (deg in -150..-30 step 24) {
-                val rad = Math.toRadians(deg.toDouble())
-                val r = size.minDimension * 0.40f
-                drawCircle(
-                    color = dotColor,
-                    radius = 3.2f,
-                    center = Offset(
-                        x = c.x + (r * cos(rad)).toFloat(),
-                        y = c.y + (r * sin(rad)).toFloat()
-                    )
-                )
-            }
-        }
-        Text(
-            text = valueText,
-            style = TextStyle(
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = CyberColors.TextPrimary,
-                fontFeatureSettings = "tnum"
-            ),
-            textAlign = TextAlign.Center
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(18.dp)
         )
     }
 }
