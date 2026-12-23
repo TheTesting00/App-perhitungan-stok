@@ -2,17 +2,21 @@ package com.gudangnexus.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Inventory2
@@ -24,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -40,10 +46,26 @@ import com.gudangnexus.app.model.MovementType
 import com.gudangnexus.app.model.WarehouseItem
 import com.gudangnexus.app.ui.theme.CyberColors
 
+val PRESET_ITEM_GROUPS = listOf(
+    "Makanan",
+    "Minuman",
+    "Kebutuhan Sehari-hari",
+    "Kebersihan",
+    "Kemasan",
+    "Pelindung",
+    "Perangkat",
+    "APD",
+    "Umum"
+)
+
+val PRESET_ITEM_UNITS = listOf("pcs", "dus", "pack", "kg", "liter", "botol", "roll")
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemEditorDialog(
     initialBarcode: String = "",
     existingItem: WarehouseItem? = null,
+    existingCategories: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (
         barcode: String,
@@ -57,11 +79,17 @@ fun ItemEditorDialog(
 ) {
     var barcode by remember { mutableStateOf(existingItem?.barcode ?: initialBarcode) }
     var name by remember { mutableStateOf(existingItem?.name ?: "") }
-    var category by remember { mutableStateOf(existingItem?.category ?: "Umum") }
+    var category by remember { mutableStateOf(existingItem?.category ?: "Kebutuhan Sehari-hari") }
+    var isCustomGroup by remember { mutableStateOf(false) }
     var unit by remember { mutableStateOf(existingItem?.unit ?: "pcs") }
     var initialStock by remember { mutableStateOf((existingItem?.currentStock ?: 0).toString()) }
     var minStock by remember { mutableStateOf((existingItem?.minStock ?: 10).toString()) }
     var rackLocation by remember { mutableStateOf(existingItem?.rackLocation ?: "Rak A-01") }
+
+    val availableGroups = remember(existingCategories) {
+        (PRESET_ITEM_GROUPS + existingCategories.filter { it.isNotBlank() })
+            .distinctBy { it.lowercase() }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -89,24 +117,87 @@ fun ItemEditorDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = "Nama Barang",
-                    placeholder = "contoh: Kardus Packing 40x40",
+                    placeholder = "contoh: Beras Premium 5kg / Sabun Mandi",
                     leadingIcon = Icons.Rounded.Inventory2
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CyberTextField(
-                        value = category,
-                        onValueChange = { category = it },
-                        label = "Kategori",
-                        leadingIcon = Icons.Rounded.Category,
-                        modifier = Modifier.weight(1f)
+
+                Text(
+                    text = "Pilih Grup / Kategori Barang:",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CyberColors.TextSecondary
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    availableGroups.forEach { groupName ->
+                        val isSelected = !isCustomGroup && category.equals(groupName, ignoreCase = true)
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                isCustomGroup = false
+                                category = groupName
+                            },
+                            label = { Text(groupName, fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CyberColors.NeonCyanSoft,
+                                selectedLabelColor = CyberColors.NeonCyan
+                            )
+                        )
+                    }
+                    FilterChip(
+                        selected = isCustomGroup,
+                        onClick = {
+                            isCustomGroup = true
+                            if (availableGroups.any { it.equals(category, ignoreCase = true) }) {
+                                category = ""
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                        },
+                        label = { Text("Grup Baru", fontSize = 11.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CyberColors.CyberAmberSoft,
+                            selectedLabelColor = CyberColors.CyberAmber
+                        )
                     )
-                    CyberTextField(
-                        value = unit,
-                        onValueChange = { unit = it },
-                        label = "Satuan",
-                        placeholder = "pcs/box/kg",
-                        modifier = Modifier.weight(0.85f)
-                    )
+                }
+
+                CyberTextField(
+                    value = category,
+                    onValueChange = {
+                        category = it
+                        isCustomGroup = availableGroups.none { g -> g.equals(it.trim(), ignoreCase = true) }
+                    },
+                    label = "Grup / Kategori Terpilih",
+                    placeholder = "Ketik nama grup (mis: Makanan, Kebutuhan Sehari)",
+                    leadingIcon = Icons.Rounded.Category
+                )
+
+                CyberTextField(
+                    value = unit,
+                    onValueChange = { unit = it },
+                    label = "Satuan Barang",
+                    placeholder = "pcs / dus / pack / kg"
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PRESET_ITEM_UNITS.forEach { presetUnit ->
+                        FilterChip(
+                            selected = unit.equals(presetUnit, ignoreCase = true),
+                            onClick = { unit = presetUnit },
+                            label = { Text(presetUnit, fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CyberColors.NeonEmeraldSoft,
+                                selectedLabelColor = CyberColors.NeonEmerald
+                            )
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (existingItem == null) {
@@ -150,7 +241,7 @@ fun ItemEditorDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = CyberColors.NeonCyan,
-                    contentColor = CyberColors.ObsidianBg
+                    contentColor = if (CyberColors.IsLight) Color.White else CyberColors.ObsidianBg
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {

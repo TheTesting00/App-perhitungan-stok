@@ -82,6 +82,7 @@ import java.util.concurrent.Executors
 @Composable
 fun ScanScreen(
     autoScanAction: AutoScanAction,
+    existingCategories: List<String> = emptyList(),
     onChangeAutoScanAction: (AutoScanAction) -> Unit,
     findItemByBarcode: (String) -> WarehouseItem?,
     onRecordMovement: (barcode: String, type: MovementType, qty: Int, note: String, isAuto: Boolean) -> Unit,
@@ -366,6 +367,7 @@ fun ScanScreen(
     pendingNewBarcode?.let { barcode ->
         ItemEditorDialog(
             initialBarcode = barcode,
+            existingCategories = existingCategories,
             onDismiss = { pendingNewBarcode = null },
             onSave = { code, name, cat, unit, initStock, minStock, rack ->
                 onSaveNewItem(code, name, cat, unit, initStock, minStock, rack)

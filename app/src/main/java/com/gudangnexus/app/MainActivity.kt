@@ -192,6 +192,7 @@ private fun GudangNexusRoot(vm: MainViewModel, themeMode: AppThemeMode) {
 
                         AppTab.SCAN -> ScanScreen(
                             autoScanAction = autoScanAction,
+                            existingCategories = items.map { it.category },
                             onChangeAutoScanAction = vm::setAutoScanAction,
                             findItemByBarcode = vm::findItemByBarcode,
                             onRecordMovement = { code, type, qty, note, isAuto ->

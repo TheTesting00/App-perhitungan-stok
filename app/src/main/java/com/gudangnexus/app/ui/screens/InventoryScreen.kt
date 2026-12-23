@@ -110,7 +110,7 @@ fun InventoryScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = CyberColors.NeonCyan,
-                        contentColor = CyberColors.ObsidianBg
+                        contentColor = if (CyberColors.IsLight) androidx.compose.ui.graphics.Color.White else CyberColors.ObsidianBg
                     )
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -135,10 +135,15 @@ fun InventoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 categories.forEach { cat ->
+                    val count = if (cat == "Semua") {
+                        allItems.size
+                    } else {
+                        allItems.count { it.category.equals(cat, ignoreCase = true) }
+                    }
                     FilterChip(
                         selected = selectedCategory == cat,
                         onClick = { onCategoryChange(cat) },
-                        label = { Text(cat, fontSize = 12.sp) },
+                        label = { Text("$cat ($count)", fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = CyberColors.NeonCyanSoft,
                             selectedLabelColor = CyberColors.NeonCyan
@@ -174,6 +179,7 @@ fun InventoryScreen(
 
     if (showAddDialog) {
         ItemEditorDialog(
+            existingCategories = allItems.map { it.category },
             onDismiss = { showAddDialog = false },
             onSave = { code, name, cat, unit, initStock, minStock, rack ->
                 onSaveItem(code, name, cat, unit, initStock, minStock, rack)
@@ -185,6 +191,7 @@ fun InventoryScreen(
     editingItem?.let { item ->
         ItemEditorDialog(
             existingItem = item,
+            existingCategories = allItems.map { it.category },
             onDismiss = { editingItem = null },
             onSave = { code, name, cat, unit, initStock, minStock, rack ->
                 onSaveItem(code, name, cat, unit, initStock, minStock, rack)
